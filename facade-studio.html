@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facade Studio — Exterior Redesign &amp; Estimation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#efece3;
+    --panel:#f7f5ef;
+    --ink:#211d18;
+    --ink-soft:#6b655b;
+    --line:#d6d0c4;
+    --line-strong:#bcb4a4;
+    --accent:#bd5a36;
+    --accent-deep:#9a4124;
+    --blueprint:#2f4858;
+    --ok:#3e6b4f;
+    --warn:#a8761b;
+    --bad:#a23b2c;
+    --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+    --sans:'Hanken Grotesk',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:var(--sans);
+    color:var(--ink);
+    background:var(--paper);
+    background-image:linear-gradient(0deg,rgba(0,0,0,.015) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.015) 1px,transparent 1px);
+    background-size:26px 26px;
+    font-size:14px;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* ---- top bar ---- */
+  header{
+    display:flex;align-items:center;gap:20px;
+    padding:0 22px;height:58px;
+    background:var(--ink);color:#f1ede4;
+    border-bottom:3px solid var(--accent);
+  }
+  .brand{display:flex;align-items:baseline;gap:10px}
+  .brand b{font-weight:800;letter-spacing:-.02em;font-size:17px}
+  .brand span{font-family:var(--mono);font-size:11px;color:#b9b2a4;text-transform:uppercase;letter-spacing:.14em}
+  .steps{display:flex;gap:2px;margin-left:auto;font-family:var(--mono);font-size:11px}
+  .steps .s{padding:5px 11px;color:#8e887b;text-transform:uppercase;letter-spacing:.1em}
+  .steps .s.done{color:#d8d2c4}
+  .steps .s.active{color:#fff;background:var(--accent);border-radius:3px}
+  .calib-flag{font-family:var(--mono);font-size:11px;padding:5px 10px;border-radius:3px;border:1px solid #463f35;color:#cfc7b6}
+  .calib-flag.set{color:#cfe6d2;border-color:#3e6b4f}
+
+  /* ---- layout ---- */
+  .tabs{display:flex;gap:0;padding:0 22px;background:var(--panel);border-bottom:1px solid var(--line)}
+  .tab{appearance:none;border:0;background:none;font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;
+    padding:13px 16px;color:var(--ink-soft);cursor:pointer;border-bottom:2px solid transparent}
+  .tab.active{color:var(--ink);border-bottom-color:var(--accent)}
+  main{display:none;padding:18px 22px 40px}
+  main.active{display:block}
+
+  .work{display:grid;grid-template-columns:1fr 332px;gap:18px;align-items:start}
+  .canvas-wrap{background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:#fbfaf6}
+  .stage{position:relative;display:flex;justify-content:center;align-items:center;min-height:420px;padding:16px;background:
+    repeating-conic-gradient(#e7e3d8 0% 25%, #efece3 0% 50%) 50% / 22px 22px}
+  canvas{max-width:100%;display:block;box-shadow:0 1px 0 rgba(0,0,0,.04),0 14px 30px -18px rgba(0,0,0,.4);cursor:crosshair}
+  .dropzone{border:1.5px dashed var(--line-strong);border-radius:6px;padding:54px 30px;text-align:center;color:var(--ink-soft);max-width:460px}
+  .dropzone h3{margin:0 0 6px;color:var(--ink);font-weight:700}
+  .dropzone p{margin:0 0 16px;font-size:13px;line-height:1.5}
+
+  /* ---- buttons & inputs ---- */
+  button.btn{appearance:none;font-family:var(--sans);font-weight:600;font-size:12.5px;
+    border:1px solid var(--line-strong);background:#fff;color:var(--ink);padding:7px 12px;border-radius:5px;cursor:pointer;transition:.12s}
+  button.btn:hover{border-color:var(--ink);}
+  button.btn.tool.on{background:var(--blueprint);color:#fff;border-color:var(--blueprint)}
+  button.btn.primary{background:var(--accent);border-color:var(--accent-deep);color:#fff}
+  button.btn.primary:hover{background:var(--accent-deep)}
+  button.btn.ghost{background:transparent;border-color:transparent;color:var(--ink-soft);padding:6px 8px}
+  button.btn.ghost:hover{color:var(--bad)}
+  button.btn:disabled{opacity:.4;cursor:not-allowed}
+  .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+  input,select{font-family:var(--sans);font-size:13px;border:1px solid var(--line-strong);border-radius:5px;padding:6px 8px;background:#fff;color:var(--ink)}
+  input[type=number]{font-family:var(--mono)}
+  label.fld{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft);margin:0 0 4px;font-weight:600}
+
+  /* ---- inspector ---- */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;margin-bottom:16px}
+  .panel > h4{margin:0;padding:11px 14px;font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-soft);
+    border-bottom:1px solid var(--line);font-weight:700}
+  .panel .body{padding:14px}
+  .hint{font-size:12px;color:var(--ink-soft);line-height:1.5}
+  .region-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid transparent;border-radius:5px;cursor:pointer}
+  .region-row:hover{background:#fff}
+  .region-row.sel{background:#fff;border-color:var(--line-strong)}
+  .swatch{width:13px;height:13px;border-radius:3px;border:1px solid rgba(0,0,0,.15);flex:none}
+  .region-row .nm{flex:1;font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .region-row .mz{font-family:var(--mono);font-size:11px;color:var(--ink-soft)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .empty{font-size:12.5px;color:var(--ink-soft);padding:6px 2px;font-style:italic}
+
+  /* ---- estimate ---- */
+  table{border-collapse:collapse;width:100%;font-size:13px;background:var(--panel)}
+  th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--line)}
+  th{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft);font-weight:700;background:#fbfaf6}
+  td.num,th.num{text-align:right;font-family:var(--mono)}
+  td input{width:78px;text-align:right;padding:4px 6px}
+  tfoot td{font-weight:800;border-top:2px solid var(--ink);background:#fbfaf6}
+  .cat-tag{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft)}
+  .totbar{display:flex;align-items:baseline;gap:14px;margin-top:18px;padding:16px 18px;background:var(--ink);color:#f1ede4;border-radius:6px}
+  .totbar .lab{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#b9b2a4}
+  .totbar .val{font-size:30px;font-weight:800;letter-spacing:-.02em;margin-left:auto}
+  .controls-row{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;margin-bottom:18px}
+
+  /* ---- report (print) ---- */
+  #report{display:none}
+  .rep-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:18px}
+  .rep-imgs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px}
+  .rep-imgs figure{margin:0}
+  .rep-imgs img{width:100%;border:1px solid var(--line);border-radius:4px}
+  .rep-imgs figcaption{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-soft);margin-top:6px}
+  .note{font-size:11.5px;color:var(--ink-soft);line-height:1.5;margin-top:16px;border-left:3px solid var(--line-strong);padding-left:12px}
+
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;
+    background:var(--ink);color:#f1ede4;padding:10px 18px;border-radius:6px;font-size:13px;transition:.22s;pointer-events:none;z-index:50}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media print{
+    header,.tabs,#tab-design,#tab-estimate,.toast{display:none !important}
+    body{background:#fff}
+    main#report{display:block !important;padding:0}
+    .no-print{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><b>Facade Studio</b><span>exterior redesign &amp; estimation</span></div>
+  <div class="steps" id="steps">
+    <div class="s active" data-step="upload">01 Capture</div>
+    <div class="s" data-step="map">02 Map</div>
+    <div class="s" data-step="scale">03 Scale</div>
+    <div class="s" data-step="material">04 Materials</div>
+    <div class="s" data-step="cost">05 Estimate</div>
+  </div>
+  <div class="calib-flag" id="calibFlag">scale: not set</div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="design">Design</button>
+  <button class="tab" data-tab="estimate">Estimate</button>
+  <button class="tab no-print btn ghost" id="reportBtn" style="margin-left:auto;color:#fff;background:var(--accent);border-radius:0">Generate Report ↗</button>
+</nav>
+
+<!-- ============ DESIGN ============ -->
+<main id="tab-design" class="active">
+  <div class="work">
+    <div class="canvas-wrap">
+      <div class="toolbar">
+        <button class="btn tool" data-tool="region" disabled>▱ Surface region</button>
+        <button class="btn tool" data-tool="railing" disabled>╱ Railing line</button>
+        <button class="btn tool" data-tool="scale" disabled>⊢ Set scale</button>
+        <span class="sep"></span>
+        <button class="btn" id="finishBtn" disabled>Finish shape ⏎</button>
+        <button class="btn ghost" id="cancelBtn" disabled>Cancel</button>
+        <span class="sep"></span>
+        <button class="btn" id="toggleView" disabled>Showing: Redesign</button>
+        <span style="margin-left:auto"></span>
+        <button class="btn" id="sampleBtn">Load sample facade</button>
+        <label class="btn primary" style="cursor:pointer">Upload photo<input id="file" type="file" accept="image/*" hidden></label>
+      </div>
+      <div class="stage" id="stage">
+        <div class="dropzone" id="dropzone">
+          <h3>Drop an exterior photo to begin</h3>
+          <p>A straight-on shot of the facade works best. Or load a sample facade to explore the workflow.</p>
+          <button class="btn" id="sampleBtn2">Load sample facade</button>
+        </div>
+        <canvas id="cv" width="900" height="560" style="display:none"></canvas>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <h4>Workflow</h4>
+        <div class="body hint" id="guide">
+          Upload or load a facade, trace each surface as a region, set one known dimension to calibrate scale, then assign materials. The estimate updates automatically.
+        </div>
+      </div>
+
+      <div class="panel">
+        <h4>Regions <span id="regCount" class="cat-tag" style="float:right"></span></h4>
+        <div class="body">
+          <div id="regionList"><div class="empty">No regions yet.</div></div>
+        </div>
+      </div>
+
+      <div class="panel" id="inspector" style="display:none">
+        <h4>Selected region</h4>
+        <div class="body">
+          <label class="fld">Label</label>
+          <input id="regLabel" type="text" style="width:100%;margin-bottom:12px">
+          <div class="grid2">
+            <div>
+              <label class="fld">Category</label>
+              <select id="regCat" style="width:100%"></select>
+            </div>
+            <div>
+              <label class="fld">Material</label>
+              <select id="regMat" style="width:100%"></select>
+            </div>
+          </div>
+          <div id="deductWrap" style="margin-top:12px;display:none">
+            <label class="fld">Deduct opening from</label>
+            <select id="regDeduct" style="width:100%"></select>
+          </div>
+          <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center">
+            <span class="mz" id="regMeasure" style="font-family:var(--mono);font-size:12px;color:var(--ink-soft)"></span>
+            <button class="btn ghost" id="delRegion">Delete region</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ============ ESTIMATE ============ -->
+<main id="tab-estimate">
+  <div class="controls-row">
+    <div>
+      <label class="fld">Project</label>
+      <input id="projName" type="text" value="Untitled renovation" style="width:280px">
+    </div>
+    <div>
+      <label class="fld">Contingency %</label>
+      <input id="contingency" type="number" value="5" min="0" max="40" step="1" style="width:90px">
+    </div>
+    <div style="margin-left:auto" class="hint">Rates are editable — adjust any cell and totals recalculate.</div>
+  </div>
+
+  <table id="costTable">
+    <thead>
+      <tr>
+        <th>Item</th><th>Cat</th>
+        <th class="num">Net qty</th><th class="num">Unit</th>
+        <th class="num">Material rate</th><th class="num">Labour rate</th>
+        <th class="num">Material ₹</th><th class="num">Labour ₹</th><th class="num">Line total ₹</th>
+      </tr>
+    </thead>
+    <tbody id="costBody"></tbody>
+    <tfoot>
+      <tr><td colspan="6">Subtotal</td><td class="num" id="ftMat">0</td><td class="num" id="ftLab">0</td><td class="num" id="ftLine">0</td></tr>
+    </tfoot>
+  </table>
+
+  <div class="totbar">
+    <span class="lab">Estimated grand total</span>
+    <span class="lab" id="contiNote"></span>
+    <span class="val" id="grandTotal">₹0</span>
+  </div>
+  <p class="note">Advisory figure for pre-construction planning. Areas are derived from a single calibrated photo and carry an approximation margin; verify on-site measurements before committing a budget.</p>
+</main>
+
+<!-- ============ REPORT (print only) ============ -->
+<main id="report">
+  <div class="rep-head">
+    <div>
+      <div style="font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#6b655b">Renovation Estimate</div>
+      <h1 id="repTitle" style="margin:4px 0 0;font-size:26px;letter-spacing:-.02em"></h1>
+    </div>
+    <div style="text-align:right;font-family:var(--mono);font-size:11px;color:#6b655b" id="repDate"></div>
+  </div>
+  <div class="rep-imgs">
+    <figure><img id="repBefore" alt="original"><figcaption>Existing facade</figcaption></figure>
+    <figure><img id="repAfter" alt="redesigned"><figcaption>Proposed redesign</figcaption></figure>
+  </div>
+  <h3 style="font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:#6b655b;border-bottom:1px solid #d6d0c4;padding-bottom:6px">Bill of quantities &amp; cost</h3>
+  <div id="repTable"></div>
+  <p class="note">Generated for discussion with contractors. Quantities include material-specific wastage allowances; labour is costed on net measured area/length. Rates reflect the figures entered in the estimate and should be confirmed against current local market rates.</p>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* ---------------------------------------------------------------
+   Facade Studio — single-file estimation tool.
+   Geometry is computed in canvas pixels and converted to real
+   units through one user-supplied reference dimension.
+----------------------------------------------------------------*/
+
+const FT2_PER_M2 = 10.7639;
+const FT_PER_M   = 3.28084;
+
+// material catalogue. unit + formula behaviour keyed off `kind`.
+// rates in INR; editable at estimate time.
+const CATALOG = [
+  { id:'paint',   name:'Exterior emulsion (2 coats)', kind:'paint',   apply:'area',
+    coverage:130, coats:2, wastage:0.05, unit:'L',    matRate:185, labRate:18, fill:{type:'solid', color:'#d9c9a3'} },
+  { id:'texture', name:'Textured wall finish',        kind:'rate_area', apply:'area',
+    wastage:0.08, unit:'sqft', matRate:48,  labRate:32, fill:{type:'texture', color:'#c9b9a0'} },
+  { id:'stone',   name:'Natural stone cladding',      kind:'rate_area', apply:'area',
+    wastage:0.08, unit:'sqft', matRate:125, labRate:72, fill:{type:'stone', color:'#8c8378'} },
+  { id:'panel',   name:'ACP composite panel',         kind:'rate_area', apply:'area',
+    wastage:0.07, unit:'sqft', matRate:155, labRate:60, fill:{type:'solid', color:'#6e7b80'} },
+  { id:'tile',    name:'Vitrified wall tile 2×2 ft',  kind:'tile',    apply:'area',
+    tileArea:4, perBox:4, wastage:0.10, unit:'box', matRate:910, labRate:42, fill:{type:'tile', color:'#cdbfa6'} },
+  { id:'glassrail',name:'Toughened glass railing',    kind:'length',  apply:'length',
+    wastage:0.05, unit:'rft', matRate:860, labRate:150, fill:{type:'line', color:'#5b87a3'} },
+  { id:'msrail',  name:'MS / metal railing',          kind:'length',  apply:'length',
+    wastage:0.05, unit:'rft', matRate:355, labRate:80, fill:{type:'line', color:'#3a3a3a'} },
+];
+
+const CATEGORIES = [
+  { id:'wall',     label:'Main wall',   geo:'area' },
+  { id:'balcony',  label:'Balcony',     geo:'area' },
+  { id:'pillar',   label:'Pillar / column', geo:'area' },
+  { id:'parapet',  label:'Parapet',     geo:'area' },
+  { id:'gate',     label:'Gate area',   geo:'area' },
+  { id:'roof',     label:'Roof edge',   geo:'area' },
+  { id:'window',   label:'Window (opening)', geo:'opening' },
+  { id:'door',     label:'Door (opening)',   geo:'opening' },
+  { id:'railing',  label:'Railing',     geo:'length' },
+];
+
+const state = {
+  img:null, cv:null, ctx:null,
+  regions:[], seq:0, selected:null,
+  tool:null, draft:null,
+  scalePx:null,           // {a,b} pixels of reference line
+  metresPerPx:null,
+  showRedesign:true,
+  rates:{},               // overrides keyed by material id {matRate,labRate}
+};
+
+/* ---------- bootstrap ---------- */
+const $ = s => document.querySelector(s);
+state.cv = $('#cv'); state.ctx = state.cv.getContext('2d');
+CATALOG.forEach(m => state.rates[m.id] = { matRate:m.matRate, labRate:m.labRate });
+
+$('#file').addEventListener('change', e => { const f=e.target.files[0]; if(f) loadFile(f); });
+$('#sampleBtn').onclick = $('#sampleBtn2').onclick = loadSample;
+['#stage'].forEach(s=>{
+  const el=$(s);
+  el.addEventListener('dragover',e=>{e.preventDefault();});
+  el.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)loadFile(f);});
+});
+
+document.querySelectorAll('.tab[data-tab]').forEach(t=>{
+  t.onclick=()=>{
+    document.querySelectorAll('.tab[data-tab]').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.querySelectorAll('main').forEach(m=>m.classList.remove('active'));
+    $('#tab-'+t.dataset.tab).classList.add('active');
+    if(t.dataset.tab==='estimate') renderEstimate();
+  };
+});
+
+document.querySelectorAll('.btn.tool').forEach(b=>{
+  b.onclick=()=>setTool(b.dataset.tool);
+});
+$('#finishBtn').onclick = finishDraft;
+$('#cancelBtn').onclick = cancelDraft;
+$('#toggleView').onclick = ()=>{ state.showRedesign=!state.showRedesign;
+  $('#toggleView').textContent='Showing: '+(state.showRedesign?'Redesign':'Original'); redraw(); };
+$('#reportBtn').onclick = generateReport;
+$('#contingency').oninput = renderEstimate;
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter' && state.draft) finishDraft();
+  if(e.key==='Escape') cancelDraft();
+});
+
+/* ---------- image loading ---------- */
+function loadFile(file){
+  if(!file.type.startsWith('image/')){ toast('That file is not an image.'); return; }
+  const url=URL.createObjectURL(file);
+  const im=new Image();
+  im.onload=()=>{ if(!qualityGate(im)) { /* warning already shown, still allow */ } setImage(im); URL.revokeObjectURL(url); };
+  im.onerror=()=>toast('Could not read that image.');
+  im.src=url;
+}
+
+function qualityGate(im){
+  if(im.naturalWidth < 700){
+    toast('Low resolution — measurements will be rougher. A wider shot is better.');
+    return false;
+  }
+  return true;
+}
+
+function setImage(im){
+  // fit to a working width so 1px on canvas == 1px we measure
+  const maxW=900;
+  const scale=Math.min(1, maxW/im.naturalWidth);
+  const w=Math.round(im.naturalWidth*scale), h=Math.round(im.naturalHeight*scale);
+  state.cv.width=w; state.cv.height=h;
+  state.img=im;
+  state.regions=[]; state.selected=null; state.scalePx=null; state.metresPerPx=null;
+  state.draft=null;
+  $('#dropzone').style.display='none';
+  state.cv.style.display='block';
+  document.querySelectorAll('.btn.tool').forEach(b=>b.disabled=false);
+  $('#toggleView').disabled=false;
+  updateCalibFlag(); renderRegions(); markStep('map'); redraw();
+  bindCanvas();
+}
+
+function loadSample(){
+  // procedurally drawn facade so the workflow is demoable without an upload
+  const w=860,h=560,c=document.createElement('canvas');c.width=w;c.height=h;
+  const g=c.getContext('2d');
+  g.fillStyle='#b9c4cb';g.fillRect(0,0,w,h*0.42);           // sky
+  g.fillStyle='#8a9a78';g.fillRect(0,h*0.42,w,h);           // ground
+  // house body
+  const bx=120,by=120,bw=620,bh=360;
+  const wallG=g.createLinearGradient(bx,by,bx+bw,by);
+  wallG.addColorStop(0,'#e7dfd0');wallG.addColorStop(1,'#cfc6b4');
+  g.fillStyle=wallG;g.fillRect(bx,by,bw,bh);
+  g.fillStyle='rgba(0,0,0,.08)';g.fillRect(bx,by,bw,18);     // top shade
+  // parapet
+  g.fillStyle='#d8cfbd';g.fillRect(bx-14,by-26,bw+28,30);
+  // door
+  g.fillStyle='#6b4a32';g.fillRect(bx+270,by+220,80,140);
+  g.fillStyle='#523a28';g.fillRect(bx+306,by+285,8,14);
+  // windows
+  g.fillStyle='#9fb4bd';
+  [[bx+60,by+60],[bx+440,by+60],[bx+60,by+220],[bx+440,by+220]].forEach(([x,y])=>{
+    g.fillStyle='#9fb4bd';g.fillRect(x,y,90,80);
+    g.strokeStyle='#7d8e96';g.lineWidth=4;g.strokeRect(x,y,90,80);
+    g.beginPath();g.moveTo(x+45,y);g.lineTo(x+45,y+80);g.moveTo(x,y+40);g.lineTo(x+90,y+40);g.stroke();
+  });
+  // balcony slab + rail line
+  g.fillStyle='#c4bba8';g.fillRect(bx+250,by+150,120,16);
+  g.strokeStyle='#9b938a';g.lineWidth=3;
+  g.beginPath();g.moveTo(bx+252,by+150);g.lineTo(bx+368,by+150);g.stroke();
+  // pillars
+  g.fillStyle='rgba(0,0,0,.06)';g.fillRect(bx+8,by,26,bh);g.fillRect(bx+bw-34,by,26,bh);
+  const im=new Image();
+  im.onload=()=>setImage(im);
+  im.src=c.toDataURL();
+}
+
+/* ---------- drawing tools ---------- */
+function bindCanvas(){
+  const cv=state.cv;
+  cv.onmousedown=e=>{
+    if(!state.tool) return;
+    const p=toCanvas(e);
+    if(!state.draft) state.draft={tool:state.tool,points:[p]};
+    else state.draft.points.push(p);
+    // a scale reference only needs two points
+    if(state.tool==='scale' && state.draft.points.length===2){ finishDraft(); }
+    $('#finishBtn').disabled=state.draft.points.length<2;
+    $('#cancelBtn').disabled=false;
+    redraw();
+  };
+  cv.onmousemove=e=>{ if(state.draft){ state.draft.hover=toCanvas(e); redraw(); } };
+  cv.ondblclick=()=>{ if(state.draft && state.tool!=='scale') finishDraft(); };
+  cv.onclick=e=>{ if(!state.tool) pickRegionAt(toCanvas(e)); };
+}
+
+function setTool(t){
+  state.tool = state.tool===t ? null : t;
+  cancelDraft(true);
+  document.querySelectorAll('.btn.tool').forEach(b=>b.classList.toggle('on', b.dataset.tool===state.tool));
+  state.cv.style.cursor = state.tool ? 'crosshair' : 'default';
+  if(t==='scale') markStep('scale');
+  toast(state.tool ? hintFor(state.tool) : 'Selection mode — click a region to edit.');
+}
+function hintFor(t){
+  return t==='region' ? 'Click to place corners around a surface, then Finish.' :
+         t==='railing'? 'Click along the railing run, then Finish.' :
+         'Click two ends of a known dimension (e.g. door height).';
+}
+
+function toCanvas(e){
+  const r=state.cv.getBoundingClientRect();
+  return { x:(e.clientX-r.left)*(state.cv.width/r.width),
+           y:(e.clientY-r.top)*(state.cv.height/r.height) };
+}
+
+function cancelDraft(silent){ state.draft=null; $('#finishBtn').disabled=true; $('#cancelBtn').disabled=true; if(!silent)redraw(); }
+
+function finishDraft(){
+  const d=state.draft; if(!d) return;
+  if(d.tool==='scale'){
+    if(d.points.length<2){toast('Need two points for scale.');return;}
+    askScale(d.points[0],d.points[1]);
+    state.draft=null;$('#finishBtn').disabled=true;$('#cancelBtn').disabled=true;return;
+  }
+  if(d.points.length<(d.tool==='railing'?2:3)){ toast('Add more points.'); return; }
+  const geo = d.tool==='railing' ? 'length' : 'area';
+  const cat = geo==='length' ? 'railing' : 'wall';
+  const r={ id:++state.seq, points:d.points.slice(), geo, category:cat,
+            label:(geo==='length'?'Railing ':'Surface ')+state.seq, materialId:null, deductFrom:null };
+  state.regions.push(r);
+  state.draft=null;$('#finishBtn').disabled=true;$('#cancelBtn').disabled=true;
+  selectRegion(r.id);
+  renderRegions();markStep('material');redraw();
+}
+
+function askScale(a,b){
+  const px=Math.hypot(a.x-b.x,a.y-b.y);
+  const val=prompt('Real length of the line you drew?\nEnter a number, then choose unit on the next prompt.\nExample: a standard door height ≈ 2.1','2.1');
+  if(val===null) return;
+  const num=parseFloat(val); if(!(num>0)){toast('Enter a positive number.');return;}
+  const unit=(prompt('Unit for that length — type m or ft','m')||'m').trim().toLowerCase();
+  const metres = unit.startsWith('f') ? num/FT_PER_M : num;
+  state.scalePx={a,b};
+  state.metresPerPx = metres/px;
+  updateCalibFlag(); markStep('material'); renderRegions(); redraw();
+  toast('Scale set — all areas now in real units.');
+}
+
+/* ---------- geometry ---------- */
+function shoelace(pts){ let s=0; for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];s+=a.x*b.y-b.x*a.y;} return Math.abs(s)/2; }
+function polyLen(pts){ let s=0; for(let i=0;i<pts.length-1;i++) s+=Math.hypot(pts[i+1].x-pts[i].x,pts[i+1].y-pts[i].y); return s; }
+function centroid(pts){ let x=0,y=0; pts.forEach(p=>{x+=p.x;y+=p.y;}); return {x:x/pts.length,y:y/pts.length}; }
+function pointIn(pts,p){ let inside=false; for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+  const xi=pts[i].x,yi=pts[i].y,xj=pts[j].x,yj=pts[j].y;
+  if(((yi>p.y)!==(yj>p.y)) && (p.x<(xj-xi)*(p.y-yi)/(yj-yi)+xi)) inside=!inside; } return inside; }
+
+function regionAreaFt2(r){ if(!state.metresPerPx) return null; return shoelace(r.points)*state.metresPerPx*state.metresPerPx*FT2_PER_M2; }
+function regionLenFt(r){ if(!state.metresPerPx) return null; return polyLen(r.points)*state.metresPerPx*FT_PER_M; }
+
+/* ---------- render ---------- */
+function redraw(){
+  const {ctx,cv}=state; if(!state.img) return;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.drawImage(state.img,0,0,cv.width,cv.height);
+
+  if(state.showRedesign) state.regions.forEach(paintRegion);
+
+  // outlines (edit guides) — not part of the redesign render
+  state.regions.forEach(r=>strokeRegion(r, r.id===state.selected));
+  if(state.scalePx){ drawScaleMarker(); }
+  if(state.draft) drawDraft();
+}
+
+function paintRegion(r){
+  if(!r.materialId) return;
+  const m=CATALOG.find(x=>x.id===r.materialId); if(!m) return;
+  const {ctx}=state;
+  ctx.save();
+  tracePath(ctx,r.points, r.geo==='length');
+  if(r.geo==='length'){
+    ctx.lineWidth = m.id==='glassrail'?9:6;
+    ctx.strokeStyle = m.fill.color;
+    ctx.globalAlpha = m.id==='glassrail'?0.55:0.9;
+    ctx.lineJoin='round';ctx.stroke();
+    ctx.restore(); return;
+  }
+  ctx.clip();
+  const b=bbox(r.points);
+  ctx.globalCompositeOperation='multiply';
+  if(m.fill.type==='solid'){ ctx.fillStyle=m.fill.color; ctx.globalAlpha=0.78; ctx.fillRect(b.x,b.y,b.w,b.h); }
+  else { ctx.fillStyle=patternFor(m); ctx.globalAlpha=0.9; ctx.save();ctx.translate(b.x,b.y);ctx.fillRect(0,0,b.w,b.h);ctx.restore(); }
+  ctx.restore();
+}
+
+function strokeRegion(r,sel){
+  const {ctx}=state;
+  tracePath(ctx,r.points, r.geo==='length');
+  ctx.lineWidth=sel?2.5:1.5;
+  ctx.strokeStyle=sel?'#bd5a36':'rgba(33,29,24,.55)';
+  ctx.setLineDash(sel?[]:[5,4]);
+  ctx.stroke();ctx.setLineDash([]);
+  // vertices
+  r.points.forEach(p=>{ ctx.fillStyle=sel?'#bd5a36':'#211d18'; ctx.beginPath();ctx.arc(p.x,p.y,sel?3.5:2.5,0,7);ctx.fill(); });
+  // label
+  if(r.geo==='area'){ const c=centroid(r.points);
+    ctx.font='600 11px IBM Plex Mono'; const t=r.label;
+    const tw=ctx.measureText(t).width;
+    ctx.fillStyle='rgba(33,29,24,.82)';ctx.fillRect(c.x-tw/2-5,c.y-9,tw+10,17);
+    ctx.fillStyle='#f1ede4';ctx.fillText(t,c.x-tw/2,c.y+3);
+  }
+}
+
+function tracePath(ctx,pts,open){ ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
+  for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y); if(!open)ctx.closePath(); }
+
+function drawDraft(){
+  const {ctx}=state,d=state.draft, pts=d.hover?d.points.concat(d.hover):d.points;
+  ctx.save();
+  tracePath(ctx,pts,true);
+  ctx.lineWidth=2;ctx.strokeStyle=d.tool==='scale'?'#2f4858':'#bd5a36';ctx.setLineDash([6,4]);ctx.stroke();
+  ctx.setLineDash([]);
+  d.points.forEach(p=>{ctx.fillStyle='#2f4858';ctx.beginPath();ctx.arc(p.x,p.y,4,0,7);ctx.fill();});
+  ctx.restore();
+}
+
+function drawScaleMarker(){
+  const {ctx}=state,{a,b}=state.scalePx;
+  ctx.save();ctx.strokeStyle='#2f4858';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+  [a,b].forEach(p=>{ctx.fillStyle='#2f4858';ctx.beginPath();ctx.arc(p.x,p.y,4,0,7);ctx.fill();});
+  ctx.restore();
+}
+
+function bbox(pts){ let minx=1e9,miny=1e9,maxx=-1e9,maxy=-1e9;
+  pts.forEach(p=>{minx=Math.min(minx,p.x);miny=Math.min(miny,p.y);maxx=Math.max(maxx,p.x);maxy=Math.max(maxy,p.y);});
+  return {x:minx,y:miny,w:maxx-minx,h:maxy-miny}; }
+
+const _patternCache={};
+function patternFor(m){
+  if(_patternCache[m.id]) return _patternCache[m.id];
+  const t=document.createElement('canvas');let g;
+  if(m.fill.type==='tile'){ t.width=t.height=46;g=t.getContext('2d');
+    g.fillStyle=m.fill.color;g.fillRect(0,0,46,46);
+    g.strokeStyle='rgba(0,0,0,.18)';g.lineWidth=2;g.strokeRect(1,1,44,44);
+  } else if(m.fill.type==='stone'){ t.width=72;t.height=54;g=t.getContext('2d');
+    g.fillStyle=m.fill.color;g.fillRect(0,0,72,54);
+    const tones=['#7d756a','#968d80','#6f675d','#a39a8b'];
+    let y=0;while(y<54){let x=(Math.random()*20)-10;let rh=10+Math.random()*10;
+      while(x<72){let rw=14+Math.random()*16;g.fillStyle=tones[(Math.random()*tones.length)|0];
+        g.fillRect(x+1,y+1,rw-2,rh-2);x+=rw;}y+=rh;}
+  } else { t.width=t.height=40;g=t.getContext('2d');          // texture / speckle
+    g.fillStyle=m.fill.color;g.fillRect(0,0,40,40);
+    g.fillStyle='rgba(0,0,0,.10)';for(let i=0;i<90;i++)g.fillRect(Math.random()*40,Math.random()*40,1.4,1.4);
+    g.fillStyle='rgba(255,255,255,.10)';for(let i=0;i<60;i++)g.fillRect(Math.random()*40,Math.random()*40,1.4,1.4);
+  }
+  return _patternCache[m.id]=state.ctx.createPattern(t,'repeat');
+}
+
+/* ---------- region list + inspector ---------- */
+function renderRegions(){
+  const list=$('#regionList');
+  $('#regCount').textContent=state.regions.length?state.regions.length+' total':'';
+  if(!state.regions.length){ list.innerHTML='<div class="empty">No regions yet.</div>'; $('#inspector').style.display='none'; return; }
+  list.innerHTML='';
+  state.regions.forEach(r=>{
+    const m=CATALOG.find(x=>x.id===r.materialId);
+    const meas = r.geo==='area'
+      ? (regionAreaFt2(r)!=null?regionAreaFt2(r).toFixed(0)+' sqft':'— sqft')
+      : (regionLenFt(r)!=null?regionLenFt(r).toFixed(0)+' ft':'— ft');
+    const row=document.createElement('div');
+    row.className='region-row'+(r.id===state.selected?' sel':'');
+    row.innerHTML=`<span class="swatch" style="background:${m?m.fill.color:'#cfc6b4'}"></span>
+      <span class="nm">${escape_(r.label)}</span><span class="mz">${meas}</span>`;
+    row.onclick=()=>selectRegion(r.id);
+    list.appendChild(row);
+  });
+  const sel=state.regions.find(r=>r.id===state.selected);
+  if(sel) fillInspector(sel); else $('#inspector').style.display='none';
+}
+
+function fillInspector(r){
+  $('#inspector').style.display='block';
+  $('#regLabel').value=r.label;
+  $('#regLabel').oninput=e=>{r.label=e.target.value;renderRegionsLight();};
+  // category select
+  const catSel=$('#regCat');catSel.innerHTML='';
+  CATEGORIES.filter(c=> r.geo==='length' ? c.geo==='length' : c.geo!=='length').forEach(c=>{
+    const o=document.createElement('option');o.value=c.id;o.textContent=c.label;catSel.appendChild(o);
+  });
+  catSel.value=r.category;
+  catSel.onchange=e=>{ r.category=e.target.value;
+    const c=CATEGORIES.find(x=>x.id===r.category);
+    if(c.geo==='opening'){ r.materialId=null; }
+    syncMaterialOptions(r); toggleDeduct(r); renderRegions(); redraw(); };
+  syncMaterialOptions(r); toggleDeduct(r);
+  $('#regMeasure').textContent = r.geo==='area'
+    ? (regionAreaFt2(r)!=null?'Area: '+regionAreaFt2(r).toFixed(1)+' sqft':'Set scale to measure')
+    : (regionLenFt(r)!=null?'Length: '+regionLenFt(r).toFixed(1)+' ft':'Set scale to measure');
+  $('#delRegion').onclick=()=>{ state.regions=state.regions.filter(x=>x.id!==r.id); state.selected=null; renderRegions(); redraw(); };
+}
+
+function syncMaterialOptions(r){
+  const sel=$('#regMat'); sel.innerHTML='';
+  const c=CATEGORIES.find(x=>x.id===r.category);
+  if(c.geo==='opening'){ sel.innerHTML='<option value="">— deducted —</option>'; sel.disabled=true; }
+  else {
+    sel.disabled=false;
+    sel.innerHTML='<option value="">— none —</option>';
+    CATALOG.filter(m=>m.apply===(c.geo==='length'?'length':'area')).forEach(m=>{
+      const o=document.createElement('option');o.value=m.id;o.textContent=m.name;sel.appendChild(o);
+    });
+    sel.value=r.materialId||'';
+  }
+  sel.onchange=e=>{ r.materialId=e.target.value||null; renderRegions(); redraw(); };
+}
+
+function toggleDeduct(r){
+  const c=CATEGORIES.find(x=>x.id===r.category);
+  const wrap=$('#deductWrap'),sel=$('#regDeduct');
+  if(c.geo!=='opening'){ wrap.style.display='none'; r.deductFrom=null; return; }
+  wrap.style.display='block'; sel.innerHTML='<option value="">all surfaces</option>';
+  usedAreaMaterials().forEach(m=>{ const o=document.createElement('option');o.value=m.id;o.textContent=m.name;sel.appendChild(o); });
+  sel.value=r.deductFrom||'';
+  sel.onchange=e=>{ r.deductFrom=e.target.value||null; };
+}
+
+function usedAreaMaterials(){
+  const ids=[...new Set(state.regions.filter(r=>r.materialId && r.geo==='area').map(r=>r.materialId))];
+  return ids.map(id=>CATALOG.find(m=>m.id===id));
+}
+
+function renderRegionsLight(){ // label edit without rebuilding inspector
+  document.querySelectorAll('.region-row .nm').forEach((el,i)=>{ if(state.regions[i]) el.textContent=state.regions[i].label; });
+  redraw();
+}
+
+function selectRegion(id){ state.selected=id; renderRegions(); redraw(); }
+function pickRegionAt(p){
+  for(let i=state.regions.length-1;i>=0;i--){ const r=state.regions[i];
+    if(r.geo==='area' && pointIn(r.points,p)){ selectRegion(r.id); return; } }
+}
+
+/* ---------- estimate engine ---------- */
+function computeLines(){
+  const lines=[];
+  // openings total per target material (and a global pool)
+  const openings = state.regions.filter(r=>{const c=CATEGORIES.find(x=>x.id===r.category);return c&&c.geo==='opening';});
+  const openingArea = r => regionAreaFt2(r)||0;
+  const globalOpenings = openings.filter(o=>!o.deductFrom).reduce((s,o)=>s+openingArea(o),0);
+
+  // group area regions by material
+  const areaMats=usedAreaMaterials();
+  areaMats.forEach(m=>{
+    const regs=state.regions.filter(r=>r.materialId===m.id && r.geo==='area');
+    const gross=regs.reduce((s,r)=>s+(regionAreaFt2(r)||0),0);
+    let ded=openings.filter(o=>o.deductFrom===m.id).reduce((s,o)=>s+openingArea(o),0);
+    if(areaMats.length===1) ded+=globalOpenings;            // single surface absorbs unassigned openings
+    const net=Math.max(0,gross-ded);
+    if(net<=0) return;
+    const rate=state.rates[m.id];
+    let qty,unit,matCost;
+    if(m.kind==='paint'){ qty=net*m.coats/m.coverage*(1+m.wastage); unit='L'; matCost=qty*rate.matRate; }
+    else if(m.kind==='tile'){ const count=Math.ceil(net*(1+m.wastage)/m.tileArea); qty=Math.ceil(count/m.perBox); unit='box'; matCost=qty*rate.matRate; }
+    else { qty=net*(1+m.wastage); unit='sqft'; matCost=qty*rate.matRate; }
+    const labCost=net*rate.labRate;
+    lines.push({ name:m.name, cat:'surface', net:net, netUnit:'sqft', qty, unit, matCost, labCost });
+  });
+
+  // length materials
+  const lenMats=[...new Set(state.regions.filter(r=>r.materialId && r.geo==='length').map(r=>r.materialId))];
+  lenMats.forEach(id=>{
+    const m=CATALOG.find(x=>x.id===id), rate=state.rates[id];
+    const regs=state.regions.filter(r=>r.materialId===id && r.geo==='length');
+    const len=regs.reduce((s,r)=>s+(regionLenFt(r)||0),0); if(len<=0)return;
+    const qty=len*(1+m.wastage), matCost=qty*rate.matRate, labCost=len*rate.labRate;
+    lines.push({ name:m.name, cat:'railing', net:len, netUnit:'ft', qty, unit:m.unit, matCost, labCost });
+  });
+  return lines;
+}
+
+function fmt(n){ return '₹'+Math.round(n).toLocaleString('en-IN'); }
+function num(n,d){ return (d?n.toFixed(d):Math.round(n)).toLocaleString?(d?n.toFixed(d):Math.round(n).toLocaleString('en-IN')):n; }
+
+function renderEstimate(){
+  const body=$('#costBody'); body.innerHTML='';
+  if(!state.metresPerPx){ body.innerHTML='<tr><td colspan="9" class="empty" style="padding:18px">Set the scale on the Design tab to generate quantities.</td></tr>'; setFoot(0,0,0,0); return; }
+  const lines=computeLines();
+  if(!lines.length){ body.innerHTML='<tr><td colspan="9" class="empty" style="padding:18px">Assign materials to regions to see the estimate.</td></tr>'; setFoot(0,0,0,0); return; }
+  let tm=0,tl=0;
+  lines.forEach((ln,i)=>{
+    tm+=ln.matCost;tl+=ln.labCost;
+    const matId=CATALOG.find(m=>m.name===ln.name).id, rate=state.rates[matId];
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${ln.name}</td><td><span class="cat-tag">${ln.cat}</span></td>
+      <td class="num">${ln.net.toFixed(0)}</td><td class="num">${ln.netUnit}</td>
+      <td class="num"><input type="number" value="${rate.matRate}" data-m="${matId}" data-k="matRate"></td>
+      <td class="num"><input type="number" value="${rate.labRate}" data-m="${matId}" data-k="labRate"></td>
+      <td class="num">${fmt(ln.matCost)}</td><td class="num">${fmt(ln.labCost)}</td>
+      <td class="num"><b>${fmt(ln.matCost+ln.labCost)}</b></td>`;
+    body.appendChild(tr);
+  });
+  body.querySelectorAll('input').forEach(inp=>{
+    inp.oninput=()=>{ const v=parseFloat(inp.value)||0; state.rates[inp.dataset.m][inp.dataset.k]=v; renderEstimate(); };
+  });
+  setFoot(tm,tl,tm+tl);
+}
+
+function setFoot(tm,tl){
+  const sub=tm+tl;
+  $('#ftMat').textContent=fmt(tm);$('#ftLab').textContent=fmt(tl);$('#ftLine').textContent=fmt(sub);
+  const ct=parseFloat($('#contingency').value)||0;
+  const grand=sub*(1+ct/100);
+  $('#contiNote').textContent=ct?`incl ${ct}% contingency`:'';
+  $('#grandTotal').textContent=fmt(grand);
+}
+
+/* ---------- report ---------- */
+function snapshot(redesign){
+  const prev=state.showRedesign, prevSel=state.selected, prevDraft=state.draft, prevScale=state.scalePx;
+  state.showRedesign=redesign; state.selected=null; state.draft=null;
+  // suppress edit-only overlays for a clean render
+  const stash=state.scalePx; state.scalePx=null;
+  redraw();
+  // redraw without outlines: re-render base + materials only
+  const {ctx,cv}=state; ctx.clearRect(0,0,cv.width,cv.height); ctx.drawImage(state.img,0,0,cv.width,cv.height);
+  if(redesign) state.regions.forEach(paintRegion);
+  const url=cv.toDataURL('image/jpeg',0.92);
+  state.showRedesign=prev; state.selected=prevSel; state.draft=prevDraft; state.scalePx=prevScale;
+  redraw();
+  return url;
+}
+
+function generateReport(){
+  if(!state.img){ toast('Load a facade first.'); return; }
+  if(!state.metresPerPx){ toast('Set the scale before generating a report.'); return; }
+  $('#repTitle').textContent=$('#projName').value||'Untitled renovation';
+  $('#repDate').textContent=new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+  $('#repBefore').src=snapshot(false);
+  $('#repAfter').src=snapshot(true);
+
+  const lines=computeLines();
+  let tm=0,tl=0,rows='';
+  lines.forEach(ln=>{ tm+=ln.matCost;tl+=ln.labCost;
+    rows+=`<tr><td>${ln.name}</td><td><span class="cat-tag">${ln.cat}</span></td>
+      <td class="num">${ln.qty.toFixed(ln.unit==='box'?0:1)} ${ln.unit}</td>
+      <td class="num">${ln.net.toFixed(0)} ${ln.netUnit}</td>
+      <td class="num">${fmt(ln.matCost)}</td><td class="num">${fmt(ln.labCost)}</td>
+      <td class="num"><b>${fmt(ln.matCost+ln.labCost)}</b></td></tr>`; });
+  const ct=parseFloat($('#contingency').value)||0, sub=tm+tl, grand=sub*(1+ct/100);
+  $('#repTable').innerHTML=`<table>
+    <thead><tr><th>Item</th><th>Cat</th><th class="num">Quantity</th><th class="num">Net measured</th>
+      <th class="num">Material ₹</th><th class="num">Labour ₹</th><th class="num">Total ₹</th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot>
+      <tr><td colspan="6">Subtotal</td><td class="num">${fmt(sub)}</td></tr>
+      <tr><td colspan="6">Contingency (${ct}%)</td><td class="num">${fmt(sub*ct/100)}</td></tr>
+      <tr><td colspan="6"><b>Grand total</b></td><td class="num"><b>${fmt(grand)}</b></td></tr>
+    </tfoot></table>`;
+  window.print();
+}
+
+/* ---------- chrome ---------- */
+function markStep(id){
+  const order=['upload','map','scale','material','cost'];
+  const idx=order.indexOf(id);
+  document.querySelectorAll('#steps .s').forEach((el)=>{
+    const i=order.indexOf(el.dataset.step);
+    el.classList.toggle('active', i===idx);
+    el.classList.toggle('done', i<idx);
+  });
+}
+function updateCalibFlag(){
+  const f=$('#calibFlag');
+  if(state.metresPerPx){ f.textContent='scale: '+(1/(state.metresPerPx*FT_PER_M)).toFixed(0)+' px/ft'; f.classList.add('set'); }
+  else { f.textContent='scale: not set'; f.classList.remove('set'); }
+}
+let toastT;
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2600); }
+function escape_(s){ return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+</script>
+</body>
+</html>
